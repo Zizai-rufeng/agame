@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#88d8ff">
+
+<title>神秘小游戏</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#8ddafe;color:#242238;font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+main,#world{position:fixed;inset:0;width:100%;height:100%}
+#world{cursor:grab;touch-action:none;outline:none}
+#world:active{cursor:grabbing}
+header,footer{display:flex;align-items:center;position:absolute;left:max(3vw,env(safe-area-inset-left),18px);right:max(3vw,env(safe-area-inset-right),18px);pointer-events:none}
+header{top:max(3.5vh,env(safe-area-inset-top),18px);justify-content:space-between;align-items:flex-start}
+.logo{width:clamp(172px,20vw,300px);transform:rotate(-4deg);overflow:visible}
+nav{display:flex;gap:13px;pointer-events:auto}
+button,.guide{background:#fffdf2;border:2.6px solid currentColor;box-shadow:0 4px 0 #242238;border-radius:99px;display:flex;align-items:center;justify-content:center}
+button{color:inherit;cursor:pointer;width:52px;height:52px;padding:0;transition:transform 100ms,background 100ms,box-shadow 100ms}
+button svg{width:51%;height:51%}
+@media(hover:hover){button:hover{background:#ffe163;transform:translateY(-2px)}}
+button:active{transform:translateY(3px);box-shadow:0 1px 0}
+button:focus-visible{outline:3px solid white;outline-offset:5px}
+footer{bottom:max(4.5vh,env(safe-area-inset-bottom),24px);justify-content:center}
+.guide{font-weight:750;letter-spacing:.05em;font-size:15px;gap:12px;line-height:24px;padding:10px 22px;border-width:2px;box-shadow:0 3px 0 #242238;transition:opacity .25s}
+.guide svg{width:24px;height:24px}
+.guide b{width:2px;height:18px;background:#d7d1c3;margin:0 6px}
+.touch,.play,.isfull #expand,#shrink,.stopped .pause{display:none}
+.stopped .play,.isfull #shrink{display:block}
+@media(pointer:coarse){.mouse{display:none}.touch{display:inline}}
+@media(max-width:650px),(max-height:500px){
+.logo{width:min(43vw,195px)}
+button{width:42px;height:42px;border-width:2px;box-shadow:0 3px 0}
+nav{gap:8px}
+.guide{font-size:14px;padding:8px 15px;gap:7px}
+.guide svg{width:21px;height:21px}
+}
+@media(max-width:350px){nav{gap:5px}button{width:37px;height:37px}}
+@media(max-height:520px){.guide{display:none}.logo{width:150px}}
+</style>
+<style>button{touch-action:manipulation}
+nav{gap:10px}
+#sound[aria-pressed=true] .waves,#sound[aria-pressed=false] .mute{display:none}
+footer{justify-content:space-between;bottom:max(26px,4.2vh,env(safe-area-inset-bottom));align-items:flex-end;gap:10px}
+#items,#jump{pointer-events:auto;border:3px solid #242238;box-shadow:0 5px #242238}
+#items{display:flex;gap:4px;background:#fffdf2;border-radius:26px;padding:6px}
+#items button,#jump{font-family:inherit;letter-spacing:.02em;font-weight:850;font-size:15px}
+#items button{position:relative;flex-direction:column;gap:2px;line-height:1.2;width:80px;height:78px;box-shadow:none;border-radius:19px;border:2px solid transparent;background:none}
+#items button[aria-pressed=true]{background:#ffdf44;border-color:#252337;box-shadow:inset 0 -4px #ffb326}
+#items button[aria-pressed=true]::after{position:absolute;content:"";width:9px;height:5px;top:8px;right:6px;border-left:3px solid;border-bottom:3px solid;transform:rotate(-48deg)}
+#jump{align-self:center;width:auto;padding:0 27px 0 18px;height:76px;gap:9px;font-size:23px;letter-spacing:.03em;background:#ffdb34;box-shadow:0 5px #242238,inset 0 -6px #ffae22,inset 0 4px #fff38b}
+#jump svg{width:48px;height:48px;overflow:visible}
+#jump.boing svg{animation:spring .7s ease;transform-origin:center bottom}
+@keyframes spring{0%,100%{transform:none}15%,72%{transform:scale(1.14,.8)}40%{transform:translateY(-9px) scale(.94,1.1)}88%{transform:scale(.94,1.08)}}
+#jump:active{box-shadow:0 2px #242238,inset 0 -5px #ffa21c}
+@media(hover:hover){
+ #items button:not([aria-pressed=true]):hover{background:#ffefaf}
+ #jump:hover{background:#ffe963}
+}
+.guide{position:absolute;left:50%;transform:translateX(-50%);align-self:center;background:#fffdf2e8;white-space:nowrap;font-size:14px;line-height:21px;gap:8px;padding:9px 18px}
+.guide svg{width:21px;height:21px}
+.guide b{margin:0 3px}
+@media(max-width:1030px){.guide{display:none}}
+@media(max-width:690px),(max-height:580px){
+ .logo{width:min(39vw,180px)}
+ nav{gap:6px}nav button{width:39px;height:39px;border-width:2px}
+ header,footer{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right))}
+ #items{border-width:2px;box-shadow:0 4px;border-radius:20px;gap:1px;padding:4px}
+ #items button{width:clamp(51px,17vw,68px);height:66px;font-size:14px;letter-spacing:0;border-radius:15px}
+ #items button[aria-pressed=true]::after{width:6px;height:3px;top:5px;right:4px;border-width:0 0 2.5px 2.5px}
+ #jump{font-size:18px;gap:5px;padding:0 14px 0 10px;border-width:2px;height:61px}
+ #jump svg{width:36px;height:36px}
+}
+@media(max-width:1030px) and (min-height:680px) and (max-aspect-ratio:4/5){
+ .guide{display:flex;bottom:calc(100% + 14px);font-size:13px;gap:6px;box-shadow:none;padding:4px 8px;background:transparent;border:0;text-shadow:0 1px 1px #fff5c8}
+ .guide svg{width:18px;height:18px}
+ .guide b{height:12px;background:#24223855}
+}
+@media(max-width:366px){
+ nav{gap:4px}nav button{width:35px;height:35px}
+ #jump{font-size:16px;padding:0 10px;gap:2px}
+ #jump svg{width:28px;height:28px}
+ #items button{width:15.8vw}
+}
+@media(max-height:570px) and (orientation:landscape){
+ footer{bottom:max(15px,env(safe-area-inset-bottom))}
+ #items button{width:53px;height:57px;font-size:13px}
+ #jump{height:52px}
+}
+@media(max-height:540px) and (max-aspect-ratio:17/10) and (orientation:landscape){
+ #items{flex-direction:column}#jump{align-self:flex-end}
+}
+#items button{touch-action:none;-webkit-touch-callout:none;overflow:visible}
+#items button.holding:before{content:'';position:absolute;bottom:1px;left:14%;height:5px;width:72%;border-radius:6px;background:#ee503a;animation:press .6s linear forwards;transform-origin:left}
+@keyframes press{0%{transform:scaleX(0)}100%{transform:scaleX(1)}}
+#jump:disabled{filter:saturate(.4);cursor:default}
+@media(max-width:1030px) and (min-height:680px) and (max-aspect-ratio:4/5){.guide{bottom:calc(100% + 28px)}}
+@media(min-width:691px){#items button{width:74px}}
+@media(max-width:1100px) and (min-width:691px){#items button{width:63px;height:73px}.guide{display:none}}
+@media(max-width:690px) and (orientation:portrait){
+ #items button{width:clamp(43px,14vw,64px)}
+ #jump{flex-direction:column;height:74px;width:clamp(65px,20vw,91px);padding:3px 2px 7px;gap:0;font-size:16px;border-radius:22px}
+ #jump svg{width:36px;height:36px}
+}
+@media(max-height:430px) and (orientation:landscape){
+ #items button{width:47px;height:54px}
+}
+@media(max-height:540px) and (max-aspect-ratio:17/10) and (orientation:landscape){
+ #items{display:grid;grid-template-columns:1fr 1fr}
+}
+#items{position:relative}
+#items .holdHint{position:absolute;left:50%;transform:translateX(-50%);top:-23px;white-space:nowrap;background:#242238;color:#fffdf2;padding:4px 13px;border-radius:20px;font-size:13px;font-weight:750;letter-spacing:.04em;line-height:18px;pointer-events:none}
+#items button{user-select:none;-webkit-user-select:none}
+@media(max-height:550px){#items .holdHint{padding:2px 9px;font-size:12px;top:-20px}}
+
+@media(max-width:350px){#items button{font-size:13px;white-space:nowrap}}
+.miniProp{display:block;flex:none;-webkit-user-drag:none;width:48px;height:48px;pointer-events:none;filter:drop-shadow(0 2px 1px #29102b3d)}
+@media(max-width:690px),(max-height:580px){.miniProp{width:38px;height:38px}}
+@media(max-height:430px) and (orientation:landscape){.miniProp{width:32px;height:32px}}
+
+/* Mobile-safe item tray: one fixed icon and label per button. */
+#items{flex-shrink:0;min-width:0;align-items:center}
+#items button{flex:0 0 auto;min-width:0;align-items:center;justify-content:center;overflow:visible;white-space:nowrap;-webkit-appearance:none;appearance:none}
+#items .miniProp{display:block;flex:0 0 auto;object-fit:contain;object-position:center;max-width:100%;margin:0;aspect-ratio:1/1}
+#items .propLabel{display:block;flex:0 0 auto;line-height:1.2;white-space:nowrap;text-align:center}
+#jump{flex-shrink:0}
+@media(max-width:690px) and (orientation:portrait){
+ footer{display:grid;grid-template-columns:minmax(0,1fr) clamp(56px,19vw,88px);gap:8px;align-items:end}
+ #items{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:2px;padding:4px}
+ #items button{width:100%;height:64px;font-size:clamp(11px,3.5vw,14px);gap:3px}
+ #items .miniProp{width:clamp(25px,9vw,38px);height:clamp(25px,9vw,38px)}
+ #jump{width:100%;min-width:0;height:64px;font-size:clamp(12px,4vw,16px);align-self:end}
+ #jump svg{width:32px;height:32px}
+}
+@media(max-width:350px) and (orientation:portrait){
+ footer{gap:5px;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right))}
+ #items{gap:1px;padding:3px}
+ #items button{height:58px;border-radius:12px}
+ #jump{height:58px}
+}
+</style><style>
+/* Keep room for the host's bottom-right badge, including its close control. */
+.upma #jump{position:fixed;width:auto;right:max(16px,env(safe-area-inset-right));bottom:max(112px,calc(env(safe-area-inset-bottom) + 88px))}
+@media (min-width:375px) and (max-width:690px) and (orientation:portrait){
+ .upma #items button{width:clamp(40px,calc(25vw - 53px),min(14vw,64px));font-size:clamp(12px,3.24vw,14px);white-space:nowrap}
+ .upma .guide{left:0;transform:none;font-size:clamp(10px,2.7vw,13px);gap:3px;letter-spacing:0;padding-inline:0}
+ .upma .guide svg{width:1.18em;height:1.18em}
+ .upma .guide b{margin:0 2px}
+}
+@media (max-width:374px) and (orientation:portrait){
+ .upma footer{bottom:max(109px,calc(env(safe-area-inset-bottom) + 88px))}
+ .upma #jump{position:static;width:100%}
+ .upma .guide{display:none}
+}
+@media (max-height:390px) and (orientation:landscape){
+ .upma #jump{font-size:15px;padding:0 9px}
+}
+@media (min-width:375px) and (max-width:690px) and (orientation:portrait){
+ .upma footer{display:flex}
+ .upma #items{width:auto;display:flex;gap:1px}
+ .upma #jump{width:clamp(65px,20vw,91px)}
+}
+</style>
+<script>if(location.hostname.endsWith(".upma.page"))document.documentElement.classList.add("upma")</script>
+<link rel="stylesheet" href="exam.css"></head>
+<body>
+<main>
+<canvas id="world" tabindex="0" aria-label="一路向前。左右拖动或用左右键旋转视角，双指或滚轮缩放，空格暂停。"></canvas>
+<header>
+<svg class="logo" viewBox="0 0 340 90" role="img" aria-label="一路向前">
+<defs>
+<g id="words" fill-rule="evenodd" transform="translate(37 7) skewX(-11)">
+<path fill="#fffef3" d="M1 25L71 24V43L0 44Z"/>
+<path fill="#fffef3" d="M78 3H105V14L115 0L127 2L125 6H146V16L135 28L150 33L146 45L143 44V69H110V45L107 46L103 37L109 35L107 32L100 30V37H106V48H100V53L107 51V62L76 70L74 58L77 57V34H86V55L89 54V30H78ZM89 13V20H95V13ZM105 19V29L117 25L114 22L110 25ZM121 15L126 20L131 15ZM126 34L113 41H139ZM122 51V59H131V51Z"/>
+<path fill="#ffdc33" d="M153 12H174L180 0L196 2L191 12H222V60Q222 70 212 70H200L198 57H207V25H167V70H153ZM173 30H201V57H173ZM184 40V47H190V40Z"/>
+<path fill="#ffdc33" d="M229 9H241L237 2L252 0L257 9H270L275 0L290 2L286 9H297V21H229ZM232 25H265V61Q265 70 257 70H249L247 60H253V56H244V70H232ZM244 34V38H253V34ZM244 45V49H253V45ZM269 26H279V56H269ZM283 23H295V62Q295 70 286 70H274L272 59H283Z"/>
+<path fill="#ffdc33" d="M-21 10L1 14L-1 20L-22 16ZM-28 29L-5 29L-6 37L-30 36ZM-25 54L-4 47L-3 54L-24 61Z"/>
+</g>
+</defs>
+<g stroke-linejoin="round" stroke="#242238" stroke-width="9"><use href="#words" y="5" x="-1"/><use href="#words"/></g>
+<use href="#words"/>
+</svg>
+<nav aria-label="动画控制">
+<button id="toggle" title="暂停" aria-label="暂停"><svg viewBox="0 0 24 24" fill="currentColor"><g class="pause"><rect x="4" y="3" width="6" height="18" rx="2"/><rect x="14" y="3" width="6" height="18" rx="2"/></g><path class="play" d="M6 4Q6 1 9 3L21 11Q22 12 21 13L9 21Q6 23 6 20Z"/></svg></button>
+<button id="sound" title="静音" aria-label="静音" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke-width="1.8" d="M2 9H6L12 4V20L6 15H2Z"/><path class="waves" d="M16 8Q19 12 16 16M19 4Q25 12 19 20"/><path class="mute" d="M16 9L22 15M22 9L16 15"/></svg></button>
+<button id="reset" title="恢复初始视角" aria-label="恢复初始视角"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"><path d="M3 4v6h6M3.5 10a9 9 0 1 1 .8 7"/></svg></button>
+<button id="full" title="全屏" aria-label="全屏"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8"><path id="expand" d="M3 9V4Q3 3 4 3H9M15 3H20Q21 3 21 4V9M3 15V20Q3 21 4 21H9M15 21H20Q21 21 21 20V15"/><path id="shrink" d="M3 9H9V3M15 3V9H21M3 15H9V21M15 21V15H21"/></svg></button>
+</nav>
+</header>
+<footer>
+<div id="items" role="group" aria-label="轻点选择道具，点击人物投掷，长按任一道具淹没人物"><span class="holdHint">长按道具淹没</span>
+<button type="button" aria-pressed="true" title="点击选择番茄，长按淹没人物">
+<img class="miniProp" src="tomato.png" width="156" height="156" alt="" draggable="false"><span class="propLabel">番茄</span></button>
+<button type="button" aria-pressed="false" title="点击选择臭鸡蛋，长按淹没人物">
+<img class="miniProp" src="egg.png" width="156" height="156" alt="" draggable="false"><span class="propLabel">臭鸡蛋</span></button>
+<button id="paper" type="button" aria-pressed="false" aria-label="试卷" title="点击选择试卷，长按用试卷淹没人物">
+<img class="miniProp" src="exam.png" width="156" height="156" alt="" draggable="false"><span class="propLabel">试卷</span></button>
+<button type="button" aria-pressed="false" title="点击选择大便，长按淹没人物">
+<img class="miniProp" src="poop.png" width="156" height="156" alt="" draggable="false"><span class="propLabel">大便</span></button>
+</div>
+<div class="guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3V1M5 5L3 3M3 11H1M8 8L14 22L16 16L22 14Z"/></svg>点人物投掷<b></b>
+<svg viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M8 11L3 11L3 6M3 11C4 3 23 3 24 11C25 15 21 18 15 18M18 14L14 18L18 22M3 15Q4 17 9 18"/></svg>拖动旋转<b></b>
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10" cy="10" r="7.4"/><path d="M16 16L22 22M7 10H13M10 7V13"/></svg><span class="mouse">滚轮缩放</span><span class="touch">双指缩放</span>
+</div>
+<button id="jump" type="button" aria-label="跳一跳">
+<svg viewBox="0 0 52 52" fill="none" stroke="#262039" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="26" cy="46" rx="13" ry="2.7" fill="#ee981c" stroke="none"/>
+<path d="M4 32L2 24M9 42L7 37M46 33L49 22M42 41L44 37"/>
+<path d="M10 27Q11 7 19 6Q26 4 33 6Q40 7 42 27Q45 35 26 35Q7 35 10 27Z" fill="#92e957"/>
+<path d="M12 26Q24 32 40 24L41 29Q40 33 25 33Q11 33 12 26Z" fill="#55bd45" stroke="none"/>
+<path d="M17 14L19 11" stroke="white" stroke-width="4"/>
+<path d="M20 21V19M32 21V19M24 24Q26 27 28 24"/>
+</svg>跳一跳</button></footer>
+<button id="tutorial" aria-label="准备页怎么玩"><b>?</b> 怎么玩<span>先选道具，再点人物投掷</span></button>
+<button id="start" class="primary" disabled>▶　开始游戏</button>
+<section id="hud" hidden>
+<div class="lives"><b>首考</b><b>高考</b></div>
+<div id="total">0</div><span id="rank"></span>
+<div id="progress"><div id="distance"></div><div class="meter"><i></i></div></div>
+</section>
+</main>
+<div id="veil" hidden>
+<section class="card" id="warmup" hidden>
+<h1>准备页怎么玩</h1>
+<p>在这个界面，你可以随便玩，不计分、不扣命。</p>
+<div class="how"><b>投掷</b>轻点下方任一道具，再点人物身上想砸的位置。</div>
+<div class="how"><b>淹没</b>长按道具图标，道具就会从天而降。等 5 秒，两个人会钻出来继续走。</div>
+<div class="how"><b>跳跃</b>点「跳一跳」，两人一起弹起来。电脑也能按 J。</div>
+<div class="how"><b>视角</b>左右拖动绕着人物看，双指捏合或用滚轮缩放。点 ↺ 恢复原视角。</div>
+<p>点「开始游戏」进入校园跑酷，投掷道具会收起。</p>
+<button class="primary" id="tryIt">回去试试</button></section>
+<section class="card" id="rules" hidden>
+<h1>考生须知</h1>
+<button class="close" aria-label="返回主页">×</button>
+<strong>满分 750 分，冲刺清北之星！</strong>
+<p>开局就要躲！前 10 秒约 500 分，690 分起靠拾取。</p>
+<div class="keys"><span><b>←</b>左滑变道</span><span><b>→</b>右滑变道</span><span><b>↑</b>上滑跳跃</span><span><b>↓</b>下滑躲避</span></div>
+<p>轻点也可跳跃 · 电脑用方向键或 WASD</p>
+<div id="samples"></div>
+<button class="link" id="details">查看校徽效果 ›</button>
+<p>撞一次扣 20 分并失去首考，再撞一次交卷。<br>两次碰撞之间没有保护时间。</p>
+<label><input type="checkbox" id="skip"> 下次不再提示</label>
+<button class="primary" id="go">已阅读，开始考试</button>
+</section>
+<section class="card" id="deck" hidden><h1>校徽效果</h1><div id="effects"></div><p>每三枚有两枚金色、一枚发霉。<br>同类效果随机轮完一遍，再重新洗牌。</p><button class="primary" id="ok">知道了</button></section>
+<section class="card" id="pauseMenu" hidden><h1>考试暂停</h1><button class="primary" id="resume">继续跑酷</button><label id="buzzSetting" hidden><input id="buzz" type="checkbox"> 碰撞振动</label><button id="volume" class="link">静音</button><button class="home">返回主页</button></section>
+<section class="card" id="report" hidden><h1>模拟成绩单</h1>
+<strong>一路向前 · 高考冲刺</strong>
+<p id="reason"></p><div id="final"></div><b id="honor"></b>
+<div id="stats"></div><p id="review"></p>
+<div class="actions"><button class="home">返回主页</button><button class="primary" id="again">再考一次</button></div>
+</section></div>
+<audio loop preload="none" id="music" src="run.mp3"></audio>
+<script src="faces.js"></script><script src="model.js"></script><script src="meadow.js"></script><script src="play.js"></script><script src="props.js"></script><script src="campus.js"></script><script src="exam.js"></script><script src="main.js"></script>
+</body></html>
